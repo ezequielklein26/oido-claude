@@ -1,6 +1,6 @@
 # Oído con Claude
 
-Aplicación para Home Assistant que escucha sin palabra clave y maneja aire, luz y persiana. Whisper transcribe adentro de la casa, los pedidos obvios se resuelven ahí mismo, y el texto de las frases dudosas se le consulta a Claude.
+Aplicación para Home Assistant que escucha sin palabra clave y maneja aire, luz y persiana. Whisper transcribe adentro de la casa, los pedidos obvios se resuelven ahí mismo, y todo lo demás lo interpreta Claude a partir del texto: se le puede hablar libremente.
 
 Es una versión aparte de [Oído](https://github.com/ezequielklein26/oido), que hace todo local.
 

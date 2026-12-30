@@ -11,26 +11,6 @@ PORTONES = {"door", "garage", "gate"}  # Home Assistant los mezcla con las persi
 NOMBRE = re.compile(r"[\w-]{1,40}")
 
 
-def contexto(ambiente, frase):
-    """¿Nombran otro de los ambientes configurados? Entonces no es para este."""
-    n = oido.normalizar(frase)
-    otros = {oido.normalizar(a) for a in oido.AMBIENTES} | {"pieza", "habitacion"}
-    otros -= {oido.normalizar(ambiente)} | ({"pieza", "habitacion"} if ambiente in ("pieza", "habitación") else set())
-    return any(re.search(rf"\b(?:del|al|en|en el|en la|de la) {re.escape(o)}\b", n) for o in otros)
-
-
-class Casa(oido.Casa):
-    def resolver(self, intencion, ambiente):
-        if intencion in ("tengo_calor", "tengo_frio") and "aire" not in oido.AMBIENTES[ambiente]:
-            return None
-        return super().resolver(intencion, ambiente)
-
-    def procesar(self, frase, ambiente="pieza"):
-        if ambiente not in oido.AMBIENTES or contexto(ambiente, frase):
-            return None
-        return super().procesar(frase, ambiente)
-
-
 def crear_claude():
     """La clave la escribe el dueño en la configuración de la app. No pasa por la pantalla ni por config.json."""
     try:
@@ -59,7 +39,7 @@ class Oido:
         oido.PAUSA = os.path.join(DATOS, "pausa")
         oido.avisar = self.anotar
         oido.CLAUDE = crear_claude()
-        self.casa = Casa(self.config["real"], token)
+        self.casa = oido.Casa(self.config["real"], token)
         self.aplicar()
 
     def anotar(self, mensaje):
@@ -78,7 +58,7 @@ class Oido:
         if self.casa.real != self.config["real"]:
             # Una frase oída en modo prueba nunca se ejecuta de verdad: lo pendiente termina con la casa vieja.
             self.casa.real = False
-            self.casa = Casa(self.config["real"], self.token)
+            self.casa = oido.Casa(self.config["real"], self.token)
             self.cola.put(oido.CAMBIAR)
 
     def aparatos(self):

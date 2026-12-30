@@ -1,4 +1,4 @@
-"""Le pregunta a Claude qué quiso decir una frase dudosa. Sale solo el texto de esa frase: nunca audio.
+"""Le pregunta a Claude qué quiso decir una frase. Salen el texto y cómo están los aparatos elegidos: nunca audio.
 Cualquier problema (sin clave, sin internet, tarde, respuesta rara) devuelve None, y Oído no toca nada."""
 import json, logging, threading, time
 import anthropic
@@ -57,8 +57,8 @@ class Claude:
             else:
                 self.estado = f"Funciona. Última respuesta: {demora:.1f} s. Preguntas de hoy: {self.usadas} de {self.tope}."
                 try:
-                    return json.loads(next(b.text for b in r.content if b.type == "text"))["intencion"]
-                except (StopIteration, KeyError, TypeError, ValueError):
+                    return json.loads(next(b.text for b in r.content if b.type == "text"))
+                except (StopIteration, ValueError):
                     self.estado = "Claude no dio una respuesta que sirva."
         return None
 

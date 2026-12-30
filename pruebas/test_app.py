@@ -55,16 +55,16 @@ def test_rechaza_lo_prohibido(o, malo):
 
 def test_cada_ambiente_lo_suyo(o):
     o.cambiar({"ambientes": AMB})
-    assert o.casa.procesar("qué calor", "living") == "aire_frio" and o.falso["llamadas"] == []
+    assert o.casa.procesar("qué calor", "living") == ["aire_frio (living)"] and o.falso["llamadas"] == []
     o.cambiar({"real": True})
     o.casa.ultima.clear()
     o.casa.procesar("qué calor", "living")
     assert o.falso["llamadas"][-1][1]["entity_id"] == "climate.living"
     assert o.falso["auth"] == {"Bearer permiso"}
-    assert o.casa.procesar("qué calor", "baño") is None
-    assert o.casa.procesar("apagá la luz de la pieza", "living") is None
-    assert o.casa.procesar("apagá el aire de la pieza", "pieza") == "aire_apagar"
-    assert o.casa.procesar("qué calor", "borrado") is None
+    assert o.casa.procesar("qué calor", "baño") == []
+    assert o.casa.procesar("apagá la luz de la pieza", "living") == []
+    assert o.casa.procesar("apagá el aire de la pieza", "pieza") == ["aire_apagar (pieza)"]
+    assert o.casa.procesar("qué calor", "borrado") == []
 
 
 def test_guarda_y_no_escribe_frases(o, tmp_path, capsys):
@@ -122,11 +122,11 @@ def test_lo_oido_en_prueba_no_se_ejecuta(o, monkeypatch):
     o.cambiar({"ambientes": AMB})
     pensando, seguir = threading.Event(), threading.Event()
 
-    def entender(*a):
+    def interpretar(*a):
         pensando.set()
         seguir.wait(3)
-        return "aire_frio"
-    monkeypatch.setattr(oido, "entender", entender)
+        return [("aire_frio", "living", None)]
+    monkeypatch.setattr(oido, "preguntar_claude", interpretar)
     hilo = threading.Thread(target=o.casa.procesar, args=("algo", "living"))
     hilo.start()
     pensando.wait(3)

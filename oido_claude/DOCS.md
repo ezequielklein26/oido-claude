@@ -5,12 +5,15 @@ Escucha sin palabra clave y maneja aire, luz y persiana.
 ## Cómo decide
 1. Whisper transcribe adentro de Home Assistant.
 2. Los pedidos obvios ("prendé la luz", "qué calor") se resuelven ahí mismo, sin internet.
-3. Las frases dudosas se le consultan a Claude, que elige una acción de una lista cerrada o "nada". No puede tocar otra cosa.
-4. Sin internet, sin clave, al llegar al tope del día o si Claude tarda, la frase dudosa no hace nada.
+3. **Todo lo demás lo interpreta Claude**, dicho como salga: "vamos a ver una peli, bajá todo y dejame una lucecita", "poné el aire en 22", "un poco menos", "apagá la luz del living".
+4. Claude solo puede manejar el aire, la luz y la persiana de los ambientes configurados, con valores dentro de límites fijos. Ante una charla que no pide nada, no debería hacer nada; puede equivocarse.
+5. Sin internet, sin clave, al llegar al tope del día o si Claude tarda, solo andan los pedidos obvios.
+
+Cada frase dura hasta 12 segundos y se corta con 0,6 segundos de silencio: conviene decir el pedido de corrido.
 
 ## Privacidad
 - **El audio no sale a internet.** Desde los micrófonos hasta Home Assistant viaja sin cifrar por la red de casa.
-- **El texto de las frases dudosas sí sale**, hacia Anthropic. Como escucha todo el tiempo, eso incluye pedazos de conversaciones y de la tele, no solo pedidos.
+- **El texto de casi todo lo que se oye sí sale**, hacia Anthropic: charlas y tele incluidas. Va junto con los nombres de los ambientes, cómo están sus aparatos y lo último que hizo Oído.
 - Claude Opus 5.6 requiere que Anthropic retenga los datos 30 días.
 - Oído no guarda audio ni texto: lo último que oyó está solo en memoria. "Pausar" corta la escucha.
 

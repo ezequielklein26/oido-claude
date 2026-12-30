@@ -1,7 +1,7 @@
 name: Oído con Claude
 version: "0.1.0"
 slug: oido_claude
-description: Escucha sin palabra clave y maneja aire, luz y persiana. Transcribe en casa y le consulta a Claude las frases dudosas.
+description: Escucha sin palabra clave y maneja aire, luz y persiana. Transcribe en casa y Claude interpreta lo que decís, hablado como salga.
 arch: [amd64, aarch64]
 stage: experimental
 startup: application
