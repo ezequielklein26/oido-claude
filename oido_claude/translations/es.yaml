@@ -1,0 +1,10 @@
+configuration:
+  clave_claude:
+    name: Clave de Claude
+    description: Se crea en platform.claude.com. Sin clave, Oído entiende solo los pedidos obvios.
+  modelo:
+    name: Modelo
+    description: Opus es el más capaz; Haiku, el más barato.
+  preguntas_por_dia:
+    name: Preguntas por día
+    description: Tope de consultas a Claude, para cuidar el gasto. Al llegar, siguen andando los pedidos obvios.

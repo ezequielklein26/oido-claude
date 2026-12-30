@@ -1,0 +1,6 @@
+faster-whisper
+sounddevice
+webrtcvad-wheels
+numpy
+setuptools<81
+anthropic==2.25.0

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oído con Claude</title>
+<style>
+:root{color-scheme:light dark;--f:#f4f5f3;--c:#fff;--t:#1c211e;--s:#5f6a63;--l:#d9ded9;--a:#1f6f54}
+@media(prefers-color-scheme:dark){:root{--f:#121513;--c:#1c211e;--t:#e9eeea;--s:#9ba79f;--l:#343c37;--a:#6cc9a4}}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.45 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:20px 16px 60px}h1{font-size:26px;margin:0}h2{font-size:18px;margin:28px 0 8px}
+p{margin:4px 0;color:var(--s)}section,.amb{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:14px;margin-top:10px}
+.fila{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+label{display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;margin-top:8px}
+select,input[type=text],button{font:inherit;color:inherit;background:var(--f);border:1px solid var(--l);border-radius:8px;padding:9px 12px;min-width:0;max-width:100%}
+button{cursor:pointer}button.p{background:var(--a);border-color:var(--a);color:var(--c)}:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+#oido{min-height:3em;white-space:pre-line;overflow-wrap:anywhere}#error{color:#c0392b}code{overflow-wrap:anywhere}
+</style>
+<main>
+<div class="fila"><div><h1>Oído con Claude</h1><p id="estado" role="status">Conectando…</p></div><button id="pausa" class="p">Pausar</button></div>
+<p id="error" role="alert"></p>
+<section><div class="fila"><div><strong id="modo"></strong><p id="modotxt"></p></div><button id="real"></button></div></section>
+<section><strong>Claude</strong><p id="claude"></p></section>
+<h2>Lo último que oyó</h2><section><div id="oido"></div></section>
+<h2>Ambientes</h2><p>Oído solo puede tocar lo que elijas acá.</p><div id="ambientes"></div>
+<div class="fila" style="margin-top:10px;justify-content:start"><input id="nuevo" type="text" maxlength="30" placeholder="Ej.: living" aria-label="Nombre del ambiente"><button id="agregar">Agregar ambiente</button></div>
+<h2>Micrófonos</h2><p>Los de WiFi aparecen solos cuando se conectan.</p><section id="mics"></section>
+<details style="margin-top:12px"><summary>Clave para conectar un micrófono nuevo</summary><p><code id="clave"></code></p></details>
+</main>
+<script>
+const $=i=>document.getElementById(i),TIPOS={aire:"Aire",luz:"Luz",persiana:"Persiana"};let v,ap={aire:[],luz:[],persiana:[]},firma="";
+const el=(t,x)=>Object.assign(document.createElement(t),x);
+async function api(r,d){const q=await fetch(r,d&&{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}),j=await q.json();if(!q.ok)throw Error(j.error);return j}
+async function mandar(r,d){try{$("error").textContent="";v=await api(r,d)}catch(e){$("error").textContent=e.message}firma="";pintar()}
+function elegir(ops,val,vacio,cb,nombre){const s=el("select",{onchange:()=>cb(s.value)});s.setAttribute("aria-label",nombre);s.append(new Option(vacio,""));
+ if(val&&!ops.some(o=>o.id===val))s.append(new Option(val,val));ops.forEach(o=>s.append(new Option(o.nombre,o.id)));s.value=val||"";return s}
+function pintar(){if(!v)return;$("estado").textContent=v.estado;$("pausa").textContent=v.pausa?"Volver a escuchar":"Pausar";
+ $("modo").textContent=v.real?"Acciona de verdad":"Modo prueba";$("modotxt").textContent=v.real?"Maneja los aparatos sin preguntar.":"Muestra qué haría, sin tocar nada.";$("real").textContent=v.real?"Volver a modo prueba":"Accionar de verdad";
+ $("oido").textContent=v.mensajes.join("\n")||"Todavía nada.";$("clave").textContent=v.clave;$("claude").textContent=v.claude;
+ const f=JSON.stringify([v.ambientes,v.microfonos,v.conectados,v.mic_local,ap]);if(f===firma)return;firma=f;
+ $("ambientes").replaceChildren(...Object.entries(v.ambientes).map(([n,a])=>{const d=el("div",{className:"amb"}),c=el("div",{className:"fila"});
+  c.append(el("strong",{textContent:n}),el("button",{textContent:"Quitar",onclick:()=>{if(!confirm("¿Quitar "+n+"?"))return;const m={...v.ambientes};delete m[n];mandar("cambiar",{ambientes:m})}}));d.append(c);
+  for(const t in TIPOS){const l=el("label",{});l.append(TIPOS[t],elegir(ap[t],a[t],"Ninguno",x=>{const m=structuredClone(v.ambientes);x?m[n][t]=x:delete m[n][t];mandar("cambiar",{ambientes:m})},TIPOS[t]+" de "+n));d.append(l)}return d}));
+ const lug=Object.keys(v.ambientes).map(n=>({id:n,nombre:n})),fila=(n,e,s)=>{const d=el("div",{className:"fila",style:"padding:6px 0"}),t=el("div",{});t.append(el("strong",{textContent:n}),el("p",{textContent:e}));d.append(t,s);return d};
+ $("mics").replaceChildren(fila("Enchufado a la caja","USB",elegir(lug,v.mic_local,"No usar",x=>mandar("cambiar",{mic_local:x}),"Ambiente del micrófono USB")),
+  ...[...new Set([...v.conectados,...Object.keys(v.microfonos)])].map(m=>fila(m,!v.conectados.includes(m)?"Desconectado":v.microfonos[m]?"Conectado":"Micrófono nuevo: elegí el ambiente",
+   elegir(lug,v.microfonos[m],"Sin asignar",x=>mandar("cambiar",{microfonos:{...v.microfonos,[m]:x}}),"Ambiente de "+m))))}
+$("pausa").onclick=()=>mandar("pausa",{pausa:!v.pausa});
+$("real").onclick=()=>{if(v.real||confirm("Oído va a manejar los aparatos elegidos sin preguntar. ¿Activar?"))mandar("cambiar",{real:!v.real})};
+$("agregar").onclick=()=>{const n=$("nuevo").value.trim().toLowerCase();if(!n||v.ambientes[n])return;$("nuevo").value="";mandar("cambiar",{ambientes:{...v.ambientes,[n]:{}}})};
+async function vuelta(){try{v=await api("ver");pintar()}catch(e){$("estado").textContent="Sin conexión con Oído"}setTimeout(vuelta,1500)}
+vuelta();api("aparatos").then(a=>{ap=a;pintar()}).catch(e=>$("error").textContent=e.message);
+</script></html>
