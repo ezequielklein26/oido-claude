@@ -10,6 +10,7 @@ PALABRAS = "prendé, apagá, poné, subí, bajá, cerrá, abrí, aire, luz, pers
 BLOQUE = 960            # bytes: 30 ms a 16 kHz, 16 bits, mono
 VIEJA = 6               # segundos: una frase más atrasada que esto se descarta
 CAMBIAR = "cambiar"
+TRANSCRIBE = "Transcribo acá adentro."  # se muestra en la pantalla
 ERRORES = (OSError, RuntimeError, ValueError, KeyError, TypeError, http.client.HTTPException)
 
 # Los aparatos de cada ambiente. Lo que no está acá, no existe para Oído.
@@ -339,6 +340,28 @@ def crear_transcriptor():
         segs, _ = whisper.transcribe(x, language="es", beam_size=1, condition_on_previous_text=False,
                                       hotwords=PALABRAS, temperature=0.0, max_new_tokens=90)
         return " ".join(s.text.strip() for s in segs if s.no_speech_prob < 0.6)
+    return transcribir
+
+
+def transcriptor_de_afuera(url, adentro):
+    """Le pide el texto a otra máquina de la casa (la Mac, con su placa gráfica). Si no contesta, transcribe acá."""
+    desde = -999
+
+    def transcribir(audio):
+        nonlocal desde
+        global TRANSCRIBE
+        if time.monotonic() - desde > 30:  # si falló recién, no perder tiempo insistiendo
+            try:
+                req = urllib.request.Request(url.rstrip("/") + "/transcribir", data=audio,
+                                             headers={"Content-Type": "application/octet-stream"})
+                with _red.open(req, timeout=4) as r:
+                    texto = json.loads(r.read())["texto"]
+                TRANSCRIBE = "Transcribe la Mac."
+                return texto
+            except ERRORES:
+                desde = time.monotonic()
+        TRANSCRIBE = "La Mac no contesta: transcribo acá, más lento y con más errores."
+        return adentro(audio)
     return transcribir
 
 

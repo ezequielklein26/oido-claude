@@ -2,6 +2,9 @@ configuration:
   clave_claude:
     name: Clave de Claude
     description: Se crea en platform.claude.com. Sin clave, Oído entiende solo los pedidos obvios.
+  transcriptor:
+    name: Transcriptor
+    description: Dirección de la Mac que transcribe con su placa gráfica, por ejemplo http://192.168.64.1:8770. Vacío, transcribe adentro.
   modelo:
     name: Modelo
     description: Opus es el más capaz; Haiku, el más barato.

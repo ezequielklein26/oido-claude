@@ -33,9 +33,18 @@ En la pestaña **Configuración** de la aplicación:
 - **Modelo**: Opus 5.6 de entrada. Sonnet y Haiku son más baratos.
 - **Preguntas por día**: tope para cuidar el gasto, 300 de entrada. La cuenta vuelve a cero al reiniciar la aplicación.
 
+- **Transcriptor** (opcional): dirección de una Mac que transcribe con un Whisper más grande y su placa gráfica. Ver abajo. Si no contesta, se transcribe adentro.
+
 Guardar y reiniciar la aplicación. Después, en el menú lateral, **Oído con Claude**:
 1. **Ambientes**: agregar uno y elegir su aire, su luz y su persiana. Cerraduras, válvulas, cámaras y portones no se pueden elegir.
 2. **Micrófonos**: los de WiFi aparecen solos; se conectan al puerto **8766**. El USB se elige en la configuración de audio de la aplicación.
 3. Arranca en **modo prueba**. "Accionar de verdad" se activa a mano.
+
+## Transcribir con la Mac
+Para Home Assistant dentro de UTM en una Mac con chip Apple. El audio no sale de la Mac. En una carpeta con `mac/oido_mac.py`:
+1. `python3 -m venv venv && venv/bin/pip install pywhispercpp==1.5.3 numpy`
+2. Bajar [ggml-large-v3-turbo-q5_0.bin](https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin) (574 MB) a esa carpeta con el nombre `turbo.bin`.
+3. `venv/bin/python oido_mac.py`
+4. En la configuración de la aplicación, **Transcriptor**: `http://192.168.64.1:8770`.
 
 No usar los mismos micrófonos y aparatos en Oído y en Oído con Claude a la vez: harían todo dos veces.

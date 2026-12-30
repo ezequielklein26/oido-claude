@@ -11,13 +11,16 @@ PORTONES = {"door", "garage", "gate"}  # Home Assistant los mezcla con las persi
 NOMBRE = re.compile(r"[\w-]{1,40}")
 
 
-def crear_claude():
-    """La clave la escribe el dueño en la configuración de la app. No pasa por la pantalla ni por config.json."""
+def opciones():
+    """Lo que el dueño escribe en la configuración de la app. La clave no pasa por la pantalla ni por config.json."""
     try:
         with open(os.path.join(DATOS, "options.json"), encoding="utf-8") as f:
-            op = json.load(f)
+            return json.load(f)
     except FileNotFoundError:
-        op = {}
+        return {}
+
+
+def crear_claude(op):
     return claude.Claude((op.get("clave_claude") or "").strip(), op.get("modelo") or claude.MODELOS[0],
                          op.get("preguntas_por_dia", 300))
 
@@ -38,7 +41,7 @@ class Oido:
             self.guardar()
         oido.PAUSA = os.path.join(DATOS, "pausa")
         oido.avisar = self.anotar
-        oido.CLAUDE = crear_claude()
+        oido.CLAUDE = crear_claude(opciones())
         self.casa = oido.Casa(self.config["real"], token)
         self.aplicar()
 
@@ -96,13 +99,15 @@ class Oido:
 
     def ver(self):
         return {"estado": "En pausa" if oido.pausado() else self.estado, "pausa": oido.pausado(),
-                "claude": oido.CLAUDE.estado,
+                "claude": oido.CLAUDE.estado, "transcribe": oido.TRANSCRIBE,
                 "mensajes": self.mensajes, "conectados": sorted(self.conectados), **self.config}
 
     # ---------- Trabajo de fondo ----------
     def trabajar(self):
         try:
             transcribir = oido.crear_transcriptor()
+            if url := (opciones().get("transcriptor") or "").strip():
+                transcribir = oido.transcriptor_de_afuera(url, transcribir)
         except Exception as e:
             self.estado = f"No pude cargar Whisper ({type(e).__name__})"
             print(self.estado)

@@ -16,7 +16,7 @@ button{cursor:pointer}button.p{background:var(--a);border-color:var(--a);color:v
 <div class="fila"><div><h1>Oído con Claude</h1><p id="estado" role="status">Conectando…</p></div><button id="pausa" class="p">Pausar</button></div>
 <p id="error" role="alert"></p>
 <section><div class="fila"><div><strong id="modo"></strong><p id="modotxt"></p></div><button id="real"></button></div></section>
-<section><strong>Claude</strong><p id="claude"></p></section>
+<section><strong>Claude</strong><p id="claude"></p><p id="transcribe"></p></section>
 <h2>Lo último que oyó</h2><section><div id="oido"></div></section>
 <h2>Ambientes</h2><p>Oído solo puede tocar lo que elijas acá.</p><div id="ambientes"></div>
 <div class="fila" style="margin-top:10px;justify-content:start"><input id="nuevo" type="text" maxlength="30" placeholder="Ej.: living" aria-label="Nombre del ambiente"><button id="agregar">Agregar ambiente</button></div>
@@ -32,7 +32,7 @@ function elegir(ops,val,vacio,cb,nombre){const s=el("select",{onchange:()=>cb(s.
  if(val&&!ops.some(o=>o.id===val))s.append(new Option(val,val));ops.forEach(o=>s.append(new Option(o.nombre,o.id)));s.value=val||"";return s}
 function pintar(){if(!v)return;$("estado").textContent=v.estado;$("pausa").textContent=v.pausa?"Volver a escuchar":"Pausar";
  $("modo").textContent=v.real?"Acciona de verdad":"Modo prueba";$("modotxt").textContent=v.real?"Maneja los aparatos sin preguntar.":"Muestra qué haría, sin tocar nada.";$("real").textContent=v.real?"Volver a modo prueba":"Accionar de verdad";
- $("oido").textContent=v.mensajes.join("\n")||"Todavía nada.";$("clave").textContent=v.clave;$("claude").textContent=v.claude;
+ $("oido").textContent=v.mensajes.join("\n")||"Todavía nada.";$("clave").textContent=v.clave;$("claude").textContent=v.claude;$("transcribe").textContent=v.transcribe;
  const f=JSON.stringify([v.ambientes,v.microfonos,v.conectados,v.mic_local,ap]);if(f===firma)return;firma=f;
  $("ambientes").replaceChildren(...Object.entries(v.ambientes).map(([n,a])=>{const d=el("div",{className:"amb"}),c=el("div",{className:"fila"});
   c.append(el("strong",{textContent:n}),el("button",{textContent:"Quitar",onclick:()=>{if(!confirm("¿Quitar "+n+"?"))return;const m={...v.ambientes};delete m[n];mandar("cambiar",{ambientes:m})}}));d.append(c);
