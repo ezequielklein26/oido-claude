@@ -103,3 +103,58 @@ def test_la_libreria_no_registra_las_frases(falso, caplog):
     caplog.set_level(logging.DEBUG)
     preguntar()
     assert "horno" not in caplog.text
+
+
+# ---------- ChatGPT ----------
+@pytest.fixture
+def gpt(falso, monkeypatch):
+    monkeypatch.setattr(oido, "CLAUDE", claude.ChatGPT("sk-gpt", base_url=falso["url"]))
+    return falso
+
+
+def test_chatgpt_manda_solo_el_texto_y_no_guarda(gpt):
+    gpt["acciones"] = [CALOR]
+    assert preguntar() == [("tengo_calor", "pieza", None)] and "Funciona" in oido.CLAUDE.estado
+    d, cab = gpt["pedidos"][0]
+    assert d["model"] == "gpt-6.3-astra" and d["store"] is False and d["reasoning"] == {"effort": "low"}
+    assert [m["role"] for m in d["input"]] == ["system", "user"] and d["input"][1]["content"].endswith(DUDOSA)
+    f = d["text"]["format"]
+    assert f["strict"] is True and f["schema"] == oido.formato() and cab["Authorization"] == "Bearer sk-gpt"
+
+
+@pytest.mark.parametrize("cambio,dice,veces", [
+    ({"codigo": 401}, "clave", 1), ({"codigo": 429}, "saldo", 1), ({"codigo": 400}, "400", 1), ({"codigo": 503}, "503", 2),
+    ({"texto": "{"}, "sirva", 1), ({"salida": {"status": "incomplete"}}, "sirva", 1), ({"salida": {"output": None}}, "sirva", 1),
+    ({"salida": {"output": [{"type": "message", "content": [{"type": "refusal", "refusal": "no"}]}]}}, "sirva", 1)])
+def test_chatgpt_si_falla_no_hace_nada_y_avisa_sin_la_frase(gpt, capsys, cambio, dice, veces):
+    gpt["acciones"] = [LUZ]
+    gpt.update(cambio)
+    assert oido.Casa(True, "t").procesar(DUDOSA) == [] and gpt["llamadas"] == []
+    assert dice in oido.CLAUDE.estado and "ChatGPT" in oido.CLAUDE.estado and len(gpt["pedidos"]) == veces
+    assert "horno" not in oido.CLAUDE.estado + capsys.readouterr().out
+
+
+def test_chatgpt_sin_internet(monkeypatch):
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        cerrado = s.getsockname()[1]
+    c = claude.ChatGPT("k", base_url=f"http://127.0.0.1:{cerrado}")
+    assert c.preguntar(DUDOSA, "s", {}) is None and "sin internet" in c.motivo
+
+
+def test_el_modelo_decide_a_quien_se_le_pregunta():
+    c = claude.crear(" a ", " b ", "gpt-6-luna")
+    assert isinstance(c, claude.ChatGPT) and c.clave == "b" and c.modelo == "gpt-6-luna"
+    c = claude.crear("a", "b")
+    assert isinstance(c, claude.Claude) and c.clave == "a" and c.modelo == "claude-opus-5-6"
+    c = claude.crear("", "b")
+    assert not c.clave and "Elegí uno de ChatGPT" in c.estado
+    assert "Falta la clave de Claude" in claude.crear(None, None).estado
+    with pytest.raises(ValueError):
+        claude.crear("a", "b", "otro")
+
+
+def test_la_configuracion_ofrece_los_mismos_modelos():
+    from pathlib import Path
+    yaml = (Path(claude.__file__).parent / "config.yaml").read_text()
+    assert f"list({'|'.join(claude.Claude.MODELOS + claude.ChatGPT.MODELOS)})" in yaml

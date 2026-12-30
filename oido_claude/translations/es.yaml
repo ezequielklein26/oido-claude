@@ -2,12 +2,15 @@ configuration:
   clave_claude:
     name: Clave de Claude
     description: Se crea en platform.claude.com. Sin clave, Oído entiende solo los pedidos obvios.
+  clave_chatgpt:
+    name: Clave de ChatGPT
+    description: La de la API de OpenAI, de platform.openai.com. La suscripción de ChatGPT no sirve. Alcanza con una de las dos claves.
   transcriptor:
     name: Transcriptor
     description: Dirección de la Mac que transcribe con su placa gráfica, por ejemplo http://192.168.64.1:8770. Vacío, transcribe adentro.
   modelo:
     name: Modelo
-    description: Opus es el más capaz; Haiku, el más barato.
+    description: Decide a quién se le pregunta, claude a Claude y gpt a ChatGPT. De cada uno, el primero es el más capaz y el último el más barato.
   preguntas_por_dia:
     name: Preguntas por día
-    description: Tope de consultas a Claude, para cuidar el gasto. Al llegar, siguen andando los pedidos obvios.
+    description: Tope de consultas, para cuidar el gasto. Al llegar, siguen andando los pedidos obvios.

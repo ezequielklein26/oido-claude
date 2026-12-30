@@ -21,8 +21,7 @@ def opciones():
 
 
 def crear_claude(op):
-    return claude.Claude((op.get("clave_claude") or "").strip(), op.get("modelo") or claude.MODELOS[0],
-                         op.get("preguntas_por_dia", 300))
+    return claude.crear(op.get("clave_claude"), op.get("clave_chatgpt"), op.get("modelo"), op.get("preguntas_por_dia", 300))
 
 
 class Oido:
@@ -99,7 +98,7 @@ class Oido:
 
     def ver(self):
         return {"estado": "En pausa" if oido.pausado() else self.estado, "pausa": oido.pausado(),
-                "claude": oido.CLAUDE.estado, "transcribe": oido.TRANSCRIBE,
+                "claude": oido.CLAUDE.estado, "interprete": f"{oido.CLAUDE.NOMBRE} · {oido.CLAUDE.modelo}", "transcribe": oido.TRANSCRIBE,
                 "mensajes": self.mensajes, "conectados": sorted(self.conectados), **self.config}
 
     # ---------- Trabajo de fondo ----------
