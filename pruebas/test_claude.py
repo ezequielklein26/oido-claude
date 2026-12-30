@@ -68,6 +68,12 @@ def test_sin_clave(falso, monkeypatch):
     assert falso["pedidos"] == []
 
 
+def test_sin_clave_la_pantalla_dice_por_que_no_hizo_nada(falso, monkeypatch):
+    monkeypatch.setattr(oido, "CLAUDE", claude.Claude(""))
+    c = oido.Casa(True, "t")
+    assert c.procesar(DUDOSA) == [] and "Falta la clave" in c.motivo
+
+
 def test_tope_por_dia(falso, monkeypatch):
     monkeypatch.setattr(oido, "CLAUDE", claude.Claude("k", tope=2, base_url=falso["url"]))
     for _ in range(4):

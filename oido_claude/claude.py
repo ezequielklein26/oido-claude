@@ -16,7 +16,8 @@ class Claude:
             raise ValueError("modelo inválido")
         self.modelo, self.tope = modelo, tope
         self.dia, self.usadas, self.candado = None, 0, threading.Lock()
-        self.estado = "Todavía no le pregunté nada." if clave else "Falta la clave: solo entiendo los pedidos obvios."
+        self.estado = "Todavía no le pregunté nada." if clave else "Falta la clave de Claude: solo entiendo los pedidos obvios."
+        self.motivo = ""  # por qué la última pregunta terminó en nada
         self.cliente = anthropic.Anthropic(api_key=clave, max_retries=1, timeout=anthropic.Timeout(4, connect=3),
                                            **cliente) if clave else None
 
@@ -32,6 +33,11 @@ class Claude:
             return True
 
     def preguntar(self, frase, sistema, formato):
+        r = self._preguntar(frase, sistema, formato)
+        self.motivo = self.estado if r is None else "Claude no lo tomó como un pedido"
+        return r
+
+    def _preguntar(self, frase, sistema, formato):
         if not self.cliente:
             return None
         if not self.lugar():

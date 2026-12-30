@@ -47,7 +47,7 @@ class Oido:
 
     def anotar(self, mensaje):
         """Solo en memoria. Nunca a la salida: Home Assistant la guarda en disco."""
-        self.mensajes = (self.mensajes + [mensaje.strip()])[-12:]
+        self.mensajes = (self.mensajes + [mensaje.strip()])[-30:]
 
     def guardar(self):
         os.makedirs(DATOS, exist_ok=True)

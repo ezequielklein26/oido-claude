@@ -21,7 +21,7 @@ def test_manda_lo_justo_y_no_repite(falso, capsys):
     c = oido.Casa(True, "t")
     c.procesar("prendé el aire"); c.procesar("prendé el aire")
     assert falso["llamadas"] == [("/api/services/climate/set_hvac_mode", {"entity_id": "climate.pieza", "hvac_mode": "cool"})]
-    assert falso["auth"] == {"Bearer t"} and capsys.readouterr().out == "ok\n"
+    assert falso["auth"] == {"Bearer t"} and capsys.readouterr().out == ""
 
 
 def test_sin_real_no_toca_nada(falso):
@@ -74,10 +74,23 @@ def test_tope_de_acciones_por_frase(falso):
     assert len(oido.Casa(True, "t").procesar("algo raro")) == oido.MAXIMO
 
 
-def test_un_aparato_que_falla_no_frena_a_los_demas(falso, capsys):
+def test_un_aparato_que_falla_no_frena_a_los_demas(falso):
     falso["falla"], falso["acciones"] = "cover.pieza", [uno("persiana_cerrar"), uno("luz_apagar")]
-    assert oido.Casa(True, "t").procesar("me voy a dormir") == ["luz_apagar (pieza)"]
-    assert "HTTPError" in capsys.readouterr().out
+    c = oido.Casa(True, "t")
+    assert c.procesar("me voy a dormir") == ["luz_apagar (pieza)"] and "HTTPError" in c.motivo
+
+
+@pytest.mark.parametrize("real,frase,acciones,dice", [
+    (True, "prendé la luz", [], "hice: luz_fuerte (pieza)"), (False, "prendé la luz", [], "haría: luz_fuerte (pieza)"),
+    (True, "mañana voy al súper", [], "nada: Claude no lo tomó como un pedido"),
+    (True, "menos luz", [uno("luz_nivel", valor=30)], "hice: luz_nivel 30 (pieza)")])
+def test_siempre_cuenta_que_oyo_y_que_hizo(falso, monkeypatch, real, frase, acciones, dice):
+    dichos, cola = [], queue.Queue()
+    monkeypatch.setattr(oido, "avisar", dichos.append)
+    falso["acciones"] = acciones
+    cola.put((time.monotonic(), "pieza", b"")); cola.put(None)
+    oido.atender(oido.Casa(real, "t"), lambda a: frase, cola)
+    assert len(dichos) == 1 and dichos[0].startswith(f"“{frase}” → {dice} · ")
 
 
 def test_claude_sabe_como_esta_todo_y_que_se_hizo_recien(falso):

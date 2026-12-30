@@ -171,6 +171,7 @@ class Casa:
     def __init__(self, real, token):
         self.real, self.ultima = real, {}
         self.ultimo, self.cuando = "", -999
+        self.motivo = ""  # por qué la última frase no hizo nada
         self.cab = {"Authorization": f"Bearer {token}"}
 
     def estado(self, entidad):
@@ -220,16 +221,18 @@ class Casa:
         rapida = obvio(frase, ambiente)
         if rapida:
             pedidos = [(rapida, ambiente, None)]
+            self.motivo = "ya estaba así, o recién lo hice"
         else:
             hace_poco = time.monotonic() - self.cuando < 120
             pedidos = preguntar_claude(frase, ambiente, self.como_esta(), self.ultimo if hace_poco else "")
+            self.motivo = "ya estaba así, o recién lo hice" if pedidos else CLAUDE.motivo if CLAUDE else ""
         hechas = []
         for intencion, donde, valor in pedidos:
             try:
                 if hecha := self.hacer(self.resolver(intencion, donde), donde, valor):
                     hechas.append(hecha)
             except ERRORES as e:  # que un aparato que falla no frene a los demás
-                avisar(f"error: {type(e).__name__}")
+                self.motivo = f"el aparato no respondió ({type(e).__name__})"
         if hechas:
             self.ultimo, self.cuando = ", ".join(hechas), time.monotonic()
         return hechas
@@ -250,7 +253,6 @@ class Casa:
             pedir(f"{HA}/api/services/{dominio}/{servicio}", {"entity_id": entidad, **datos}, self.cab, 10)
         self.ultima[clave] = time.monotonic()
         hecha = accion + ("" if valor is None else f" {valor}") + f" ({ambiente})"
-        avisar("ok" if self.real else f"HARÍA: {hecha}")
         return hecha
 
 
@@ -382,12 +384,9 @@ def atender(casa, transcribir, cola):
             t1 = time.monotonic()
             if not texto:
                 continue
-            if not casa.real:
-                avisar(f"oí ({ambiente}): {texto}")
-            casa.procesar(texto, ambiente)
-            if not casa.real:
-                t2 = time.monotonic()
-                avisar(f"   silencio 0.6 + cola {t0 - llegada:.1f} + whisper {t1 - t0:.1f}"
-                       f" + decidir {t2 - t1:.1f} = {0.6 + t2 - llegada:.1f}s")
+            hechas = casa.procesar(texto, ambiente)
+            hizo = ("hice: " if casa.real else "haría: ") + ", ".join(hechas) if hechas else f"nada: {casa.motivo}"
+            # Va a la pantalla y queda solo en memoria (principal.py cambia avisar).
+            avisar(f"“{texto}” → {hizo} · {0.6 + time.monotonic() - llegada:.1f} s (transcribir {t1 - t0:.1f})")
         except ERRORES as e:  # nunca imprimir la frase acá: esto puede ir a un log
             avisar(f"error: {type(e).__name__}")
